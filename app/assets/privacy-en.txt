@@ -1,0 +1,19 @@
+JoyDeck Privacy Policy
+Developer  0suu
+November 30, 2026
+
+JoyDeck converts Joy-Con 2 input into mouse actions on your Android device. It does not send your activity to the developer or third-party servers. It uses no advertising or analytics SDKs.
+
+Controller connection and input
+JoyDeck uses the Nearby devices permission to find and connect to Joy-Con 2 controllers over Bluetooth. For reconnection, it saves each registered controller's Bluetooth address, left or right model, and address type on your device. Button, stick, optical sensor, and gyro input drive the mouse and the input test. The test keeps a recent input history in memory and clears it when you leave the test. JoyDeck stores your language, cursor mode and sensitivity, axis and other control settings, and button assignments on the device. It stores gyro calibration for each registered controller and axis configuration on the device.
+
+Wireless debugging on AURA
+If you enable automatic setup, JoyDeck discovers this device's wireless debugging service on Wi-Fi and connects to it on the device. The six-digit code is used for pairing. JoyDeck uses the authorized connection's ADB shell privileges to start the bundled mouse helper. JoyDeck encrypts its reconnection key with a key from Android Keystore and stores it on the device. It saves a time-limited credential in private app storage to connect to the mouse helper. Mouse input is passed to the local helper and to Android.
+
+Startup debugging recovery starts off. If you select Grant permission and turn on, JoyDeck uses its paired on-device ADB connection to grant itself permission to change device settings so it can turn on Wireless debugging at startup. You can turn this off in JoyDeck's Settings.
+
+Retention and deletion
+Under Connection & settings, choose Forget Joy-Con and select a controller to delete that controller's registration and gyro calibration. Disconnect stops the current connection. Turning off automatic setup stops future automatic mouse preparation. To revoke the pairing authorization kept by Android, open Wireless debugging in Developer options, select JoyDeck, and forget it. Clear JoyDeck's storage in Android settings or uninstall the app to delete all settings and credentials saved by JoyDeck.
+
+Contact
+For general questions, post to the public GitHub Issues page at https://github.com/0suu/JoyDeck/issues. Do not post personal or other sensitive information there. For JoyDeck obtained through Google Play, contact the developer using the App support contact on its Google Play listing.
