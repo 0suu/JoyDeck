@@ -44,7 +44,8 @@ jobs:
           python3 tools/release-version.py "$VERSION" "$BUILD_NUMBER" --published-tags "$tags" >> "$GITHUB_OUTPUT"
 
       - name: Install Android tools
-        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
 
       - name: Check and sign the APK
         env:
@@ -58,7 +59,7 @@ jobs:
             exit 1
           fi
           umask 077
-          key=$(mktemp "$RUNNER_TEMP/joydeck.XXXXXXXX.p12")
+          key=$(mktemp "$RUNNER_TEMP/joydeck.XXXXXXXX")
           trap 'rm -f -- "$key"' EXIT
           printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$key"
           unset RELEASE_KEYSTORE
