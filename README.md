@@ -8,6 +8,8 @@ Slide the Joy-Con across a desk in optical mode, or move your wrist in gyro mode
 
 [英語版はこちら / Read in English](README.en.md)
 
+https://github.com/user-attachments/assets/63f849d5-1b16-491b-af2d-e89370f5aed2
+
 ## 使い方
 
 最初にアプリをインストールしてJoy-Con 2を登録し、その後「カーソル操作を設定」でAURAホームのカーソルを準備します。Joy-Conを登録しただけではAURAホームのカーソルは動きません。詳しい手順は[カーソル操作の初回準備](#auraホームでカーソルを使うための初回準備)を参照してください。

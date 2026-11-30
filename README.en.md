@@ -8,6 +8,8 @@ Joy-Con 2をXREAL AURAのマウスとして使うAndroidアプリです。\
 
 [日本語版はこちら / Read in Japanese](README.md)
 
+https://github.com/user-attachments/assets/63f849d5-1b16-491b-af2d-e89370f5aed2
+
 ## Getting started
 
 Install JoyDeck and register a Joy-Con 2. To use the cursor on the AURA home screen, open **Set up cursor control** and complete the [first-time cursor setup](#first-time-cursor-setup-for-the-aura-home-screen).
