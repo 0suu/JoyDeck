@@ -1,6 +1,12 @@
 # JoyDeck
 
-Joy-Con 2をXREAL AURAのマウスとして使うAndroidアプリです。机の上で動かす光学モード、手首で動かすジャイロモード、ボタンとスティックの短押し・長押し割り当てに対応します。
+Joy-Con 2をXREAL AURAのマウスとして使うAndroidアプリです。\
+机の上で動かす光学モード、手首で動かすジャイロモードに対応。
+
+JoyDeck is an Android app that lets you use a Joy-Con 2 as a mouse for XREAL AURA.\
+Slide the Joy-Con across a desk in optical mode, or move your wrist in gyro mode.
+
+[英語版はこちら / Read in English](README.en.md)
 
 ## 使い方
 
