@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version name (e.g. 0.2.43)
+        description: Version (e.g. 1.0.0 or 1.0.0-rc.1)
         required: true
         type: string
-      version_code:
-        description: Version code greater than all previous Play uploads
+      build_number:
+        description: Build within this version (00–99, increase for a new Play upload)
         required: true
+        default: '00'
         type: string
 
 permissions:
@@ -25,6 +26,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Calculate bundle version
+        id: numbering
+        env:
+          VERSION: ${{ inputs.version }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: python3 tools/release-version.py "$VERSION" "$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+
       - name: Install Android tools
         run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
 
@@ -35,7 +43,7 @@ jobs:
           JOYDECK_KEY_PASSWORD: ${{ secrets.JOYDECK_PLAY_UPLOAD_KEY_PASSWORD }}
           JOYDECK_KEY_ALIAS: ${{ vars.JOYDECK_PLAY_UPLOAD_KEY_ALIAS }}
           VERSION: ${{ inputs.version }}
-          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_CODE: ${{ steps.numbering.outputs.version_code }}
         shell: bash
         run: |
           if [[ -z $PLAY_UPLOAD_KEYSTORE || -z $JOYDECK_STORE_PASSWORD ]]; then
@@ -52,6 +60,6 @@ jobs:
       - name: Save signed bundle for Play Console
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: JoyDeck-play-${{ inputs.version }}-${{ inputs.version_code }}
+          name: JoyDeck-play-${{ inputs.version }}-${{ steps.numbering.outputs.version_code }}
           path: Builds/JoyDeck.aab
           if-no-files-found: error

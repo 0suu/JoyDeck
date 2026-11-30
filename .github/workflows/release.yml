@@ -1,12 +1,17 @@
 name: Release APK
-run-name: Release ${{ inputs.version }}
+run-name: Release ${{ inputs.version }} (build ${{ inputs.build_number }})
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version (e.g. 0.2.43 or 0.2.43-rc.1)
+        description: Version (e.g. 1.0.0 or 1.0.0-rc.1)
         required: true
+        type: string
+      build_number:
+        description: Build within this version (00–99, increase after each prerelease or rebuild)
+        required: true
+        default: '00'
         type: string
 
 permissions:
@@ -24,18 +29,19 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
     steps:
-      - name: Validate version
-        shell: bash
-        run: |
-          version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*)?$'
-          if [[ ${#VERSION} -gt 64 || ! $VERSION =~ $version_pattern ]]; then
-            echo 'Enter a version such as 0.2.43 or 0.2.43-rc.1.' >&2
-            exit 1
-          fi
-
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+
+      - name: Calculate and check release version
+        id: numbering
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          tags="$RUNNER_TEMP/joydeck-release-tags"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name' > "$tags"
+          python3 tools/release-version.py "$VERSION" "$BUILD_NUMBER" --published-tags "$tags" >> "$GITHUB_OUTPUT"
 
       - name: Install Android tools
         run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
@@ -44,6 +50,7 @@ jobs:
         env:
           RELEASE_KEYSTORE: ${{ secrets.JOYDECK_RELEASE_KEYSTORE }}
           JOYDECK_STORE_PASSWORD: ${{ secrets.JOYDECK_RELEASE_PASSWORD }}
+          VERSION_CODE: ${{ steps.numbering.outputs.version_code }}
         shell: bash
         run: |
           if [[ -z $RELEASE_KEYSTORE || -z $JOYDECK_STORE_PASSWORD ]]; then
@@ -54,23 +61,24 @@ jobs:
           key=$(mktemp "$RUNNER_TEMP/joydeck.XXXXXXXX.p12")
           trap 'rm -f -- "$key"' EXIT
           printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$key"
+          unset RELEASE_KEYSTORE
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" \
-            JOYDECK_KEYSTORE="$key" ./tools/check.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+            JOYDECK_KEYSTORE="$key" ./tools/check.sh "$VERSION" "$VERSION_CODE"
           mv Builds/JoyDeck.apk "Builds/JoyDeck-$VERSION.apk"
 
       - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.numbering.outputs.tag }}
         shell: bash
         run: |
-          tag="v$VERSION"
-          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
-          if grep -Fqx "refs/tags/$tag" <<< "$refs"; then
-            echo "Tag $tag already exists. Use a new version." >&2
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          if grep -Fqx "refs/tags/$TAG" <<< "$refs"; then
+            echo "Tag $TAG already exists. Use a new build or version." >&2
             exit 1
           fi
           flags=()
           if [[ $VERSION == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$tag" "Builds/JoyDeck-$VERSION.apk" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "JoyDeck $VERSION" "${flags[@]}" \
+          gh release create "$TAG" "Builds/JoyDeck-$VERSION.apk" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "JoyDeck ${TAG#v}" "${flags[@]}" \
             --notes 'Android APK with Joy-Con 2 mouse and button controls. The APK includes SPAKE2 under LGPL-3.0. See the source and build instructions for this tag.'

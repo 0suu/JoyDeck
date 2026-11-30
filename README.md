@@ -73,7 +73,9 @@ JDK 17、Android SDK Platform 35、Build Tools 35.0.0、NDK 27.2.12479018を用�
 
 テストを実行し、開発署名の `Builds/JoyDeck.apk` を作ります。APKだけを作る場合は `./tools/build.sh` を使います。
 
-GitHubの「Actions → Release APK → Run workflow」で `main` とバージョン（例 `0.2.43`）を指定すると、署名済みAPKが `v0.2.43` のReleaseに添付されます。`-rc.1` などを付けたバージョンはプレリリースです。APKの `versionCode` にはワークフローの実行番号を使います。署名には同じPKCS#12キー（エイリアス `joydeck`）を使い続けます。Actionsの `JOYDECK_RELEASE_KEYSTORE` にBase64化したキーストア、`JOYDECK_RELEASE_PASSWORD` にそのパスワードを設定します。
+GitHubの「Actions → Release APK → Run workflow」で `main` を選び、バージョンとビルド番号を入力します。`1.0.0` と `00` を指定すると、署名済みAPKが `v1.0.0` のReleaseに添付されます。署名には同じPKCS#12キー（エイリアス `joydeck`）を使い続けます。Actionsの `JOYDECK_RELEASE_KEYSTORE` にBase64化したキーストア、`JOYDECK_RELEASE_PASSWORD` にそのパスワードを設定します。
+
+APKとPlay用AABは同じ規則で `versionCode` を計算します。メジャー番号の後に、マイナー・パッチ・ビルドを各2桁で並べます。`1.0.0` のビルド `00` は `1000000`、`1.2.3` のビルド `00` は `1020300` です。同じバージョンを再配布するときはビルド番号を増やします。`-rc.1` などの接尾辞はプレリリースを示し、番号の計算には含まれません。たとえば `1.2.3-rc.1` を `00` で配った後は、正式版の `1.2.3` に `01` を指定します。この場合、コードは `1020301`、GitHubのタグは `v1.2.3+build.01` です。
 
 ### Google Play の Android XR 専用トラック
 
@@ -82,7 +84,7 @@ Play 向けには arm64 の署名済み `Builds/JoyDeck.aab` を作ります。�
 ローカルでは JDK 17 を使い、`JOYDECK_KEYSTORE` に Play アップロード鍵のパス、`JOYDECK_STORE_PASSWORD` にパスワードを設定します。エイリアスが `joydeck` 以外の場合は `JOYDECK_KEY_ALIAS`、鍵のパスワードが異なる場合は `JOYDECK_KEY_PASSWORD` も指定します。次の例の末尾はバージョン名とバージョンコードです。コードは過去の Play 提出版より大きい整数を選んでください。
 
 ```sh
-./tools/check.sh --bundle 0.2.43 45
+./tools/check.sh --bundle 1.0.0 1000000
 ```
 
 このビルドは固定バージョンの bundletool と AAPT2 を取得し、AAB の署名、Android 14 arm64 用の分割 APK、ネイティブライブラリの 16 KB ページ対応を検証します。GitHub Actions の「Build Play App Bundle」でも同じ操作ができます。アップロード鍵は APK 配布用と別に、Secrets の `JOYDECK_PLAY_UPLOAD_KEYSTORE`（Base64）と `JOYDECK_PLAY_UPLOAD_STORE_PASSWORD` に登録します。必要に応じて Secret `JOYDECK_PLAY_UPLOAD_KEY_PASSWORD` と Variable `JOYDECK_PLAY_UPLOAD_KEY_ALIAS` を設定します。Actions の成果物から AAB を取得し、最初に Android XR の内部テストで確認してください。

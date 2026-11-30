@@ -84,7 +84,9 @@ Install JDK 17, Android SDK Platform 35, Build Tools 35.0.0, and NDK 27.2.124790
 
 This runs the tests and builds a debug-signed `Builds/JoyDeck.apk`. To build only the APK, run `./tools/build.sh`.
 
-On GitHub, open **Actions → Release APK → Run workflow**, select `main`, and enter a version such as `0.2.43`. The workflow attaches a signed APK to the `v0.2.43` release. Versions with a suffix such as `-rc.1` are marked as pre-releases. The workflow run number is used as the APK's `versionCode`. Keep using the same PKCS#12 key with the alias `joydeck`. Configure the key as Base64-encoded `JOYDECK_RELEASE_KEYSTORE` and its password as `JOYDECK_RELEASE_PASSWORD` in GitHub Actions secrets.
+On GitHub, open **Actions → Release APK → Run workflow**, select `main`, and enter the version and build number. For version `1.0.0` and build `00`, the workflow attaches a signed APK to the `v1.0.0` release. Keep using the same PKCS#12 key with the alias `joydeck`. Configure the key as Base64-encoded `JOYDECK_RELEASE_KEYSTORE` and its password as `JOYDECK_RELEASE_PASSWORD` in GitHub Actions secrets.
+
+The APK and Play AAB workflows use the same `versionCode`. The major version is followed by two digits each for the minor version, patch, and build. Version `1.0.0`, build `00`, gives `1000000`. Version `1.2.3`, build `00`, gives `1020300`. Increase the build number when distributing another build of the same version. A suffix such as `-rc.1` marks a prerelease and does not change the code. For example, if you distribute `1.2.3-rc.1` as build `00`, use build `01` for the final `1.2.3` release. Its code is `1020301` and its GitHub tag is `v1.2.3+build.01`.
 
 ### Android XR track on Google Play
 
@@ -93,7 +95,7 @@ For Google Play, build a signed arm64 `Builds/JoyDeck.aab`. The app opens in Hom
 For a local build, use JDK 17 and set `JOYDECK_KEYSTORE` to the path of the Play upload key and `JOYDECK_STORE_PASSWORD` to its password. If the key alias is not `joydeck`, set `JOYDECK_KEY_ALIAS`. If the key password differs from the store password, also set `JOYDECK_KEY_PASSWORD`. In the command below, the last two arguments are the version name and version code. Choose an integer version code greater than every version code previously uploaded to Play.
 
 ```sh
-./tools/check.sh --bundle 0.2.43 45
+./tools/check.sh --bundle 1.0.0 1000000
 ```
 
 The build downloads pinned versions of bundletool and AAPT2, then checks the AAB signature, Android 14 arm64 split APKs, and native-library compatibility with 16 KB pages. The **Build Play App Bundle** GitHub Actions workflow runs the same checks. Use a separate upload key from the APK release key. Configure the Base64-encoded key as the `JOYDECK_PLAY_UPLOAD_KEYSTORE` secret and its password as `JOYDECK_PLAY_UPLOAD_STORE_PASSWORD`. If needed, set the `JOYDECK_PLAY_UPLOAD_KEY_PASSWORD` secret and the `JOYDECK_PLAY_UPLOAD_KEY_ALIAS` variable. Download the AAB from the workflow artifact and test it first in an Android XR internal testing track.
