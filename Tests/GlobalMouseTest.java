@@ -281,6 +281,8 @@ public final class GlobalMouseTest {
                 mouse.report(10,0,1);check(frame(in,out)[2]==2,"drag begins before center request");
                 check(!mouse.centerPointer(),"do not shake while dragging");
                 mouse.report(0,0,0);check(frame(in,out)[2]==0,"release before center request");
+                long nominal=(CenterGesture.FRAMES-1)*CenterGesture.GAP_NANOS;
+                check(nominal>=195_000_000L&&nominal<=205_000_000L,"nominal gesture is about 200 ms");
                 check(mouse.centerPointer(),"center request queued");
                 check(!mouse.centerPointer(),"no overlapping center gestures");
                 mouse.report(77,40,1);mouse.tap(2);mouse.scroll(1);
@@ -290,7 +292,7 @@ public final class GlobalMouseTest {
                     check(f[0]==CenterGesture.dx(i)&&f[1]==0&&f[2]==0,"verified pattern does not produce clicks");
                     total+=f[0];sumAbs+=Math.abs(f[0]);
                 }
-                check(total==0&&sumAbs==2340,"bounded symmetric center gesture");
+                check(total==0&&sumAbs==4680,"bounded symmetric center gesture");
                 Thread.sleep(20);
                 mouse.report(0,0,1); // held through gesture; must be ignored
                 mouse.report(0,0,0);
