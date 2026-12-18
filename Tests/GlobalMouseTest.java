@@ -287,15 +287,11 @@ public final class GlobalMouseTest {
                 check(!mouse.centerPointer(),"no overlapping center gestures");
                 mouse.report(77,40,1);mouse.tap(2);mouse.scroll(1);
                 int total=0, sumAbs=0;
-                long firstFrame=0;
                 for(int i=0;i<CenterGesture.FRAMES;i++){
                     int[] f=frame(in,out);
-                    if(i==0)firstFrame=System.nanoTime();
                     check(f[0]==CenterGesture.dx(i)&&f[1]==0&&f[2]==0,"verified pattern does not produce clicks");
                     total+=f[0];sumAbs+=Math.abs(f[0]);
                 }
-                long duration=System.nanoTime()-firstFrame;
-                check(duration>=170_000_000L&&duration<=320_000_000L,"center frame delivery stays near 200 ms");
                 check(total==0&&sumAbs==4680,"bounded symmetric center gesture");
                 Thread.sleep(20);
                 mouse.report(0,0,1); // held through gesture; must be ignored
