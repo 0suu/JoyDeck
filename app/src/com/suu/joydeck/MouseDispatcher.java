@@ -4,6 +4,7 @@ package com.suu.joydeck;
 final class MouseDispatcher {
     interface Host {
         void log(String message);
+        void onSensitivityStep(int step);
         void onModeRequested(int mode);
         void onFrameMapped(JoyInput.Frame frame);
         void onHandPauseStarting();
@@ -38,7 +39,7 @@ final class MouseDispatcher {
         lastOutputState=output;
         host.log("System mouse output state "+output);
         if(output==GlobalMouse.State.READY){
-            input.rearmPointer();
+            input.rearm();
             if(wakingButtons!=0){
                 input.resumeHeld(wakingButtons,wakePressAt);
                 global.report(0,0,0);
@@ -83,7 +84,7 @@ final class MouseDispatcher {
 
     void resumeHandOutput(long now){
         handIdle.reset(now);
-        rearmPointerOutput();
+        rearmOutput();
         input.recenter();
     }
 
@@ -95,15 +96,10 @@ final class MouseDispatcher {
         viewCenterAfterWake=frame.center(ButtonBindings.CENTER_VIEW);
     }
 
-    void rearmPointerOutput(){
-        clearResumeState();
-        input.rearmPointer();
-        global.rearm();
-    }
-
     void rearmOutput(){
-        input.resetSensitivityBindings();
-        rearmPointerOutput();
+        clearResumeState();
+        input.rearm();
+        global.rearm();
     }
 
     void neutralize(){
@@ -136,6 +132,9 @@ final class MouseDispatcher {
             else if(frame.center(ButtonBindings.CENTER_POINTER)||centerAfterWake)sendCenterPointer(host);
         }
         centerAfterWake=viewCenterAfterWake=false;
+        boolean up=frame.triggers(ButtonBindings.SENSITIVITY_UP);
+        boolean down=frame.triggers(ButtonBindings.SENSITIVITY_DOWN);
+        if(up!=down&&input.mode()!=JoyInput.OFF)host.onSensitivityStep(up?20:-20);
         if(frame.triggers(ButtonBindings.APP_LIST))global.openAppList();
         if(frame.triggers(ButtonBindings.RECENTS))global.openRecents();
         if(frame.triggers(ButtonBindings.QUICK_SETTINGS))global.openQuickSettings();

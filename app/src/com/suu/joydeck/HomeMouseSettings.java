@@ -72,34 +72,6 @@ final class HomeMouseSettings {
     }
     void setMode(int mode) { prefs.edit().putInt(MODE,validMode(mode)).apply(); }
 
-    // Shared by the controls and service on the main thread. No Activity or View references.
-    static final class Preview {
-        private int optical,gyro,scroll;
-        private boolean pending;
-
-        void update(int optical,int gyro,int scroll){
-            this.optical=optical;
-            this.gyro=gyro;
-            this.scroll=scroll;
-            pending=true;
-        }
-        int scrollPercent(HomeMouseSettings settings){
-            return pending?scroll:settings.scrollPercent();
-        }
-        int percent(HomeMouseSettings settings,int mode){
-            if(pending)return mode==JoyInput.GYRO?gyro:optical;
-            return mode==JoyInput.GYRO?settings.gyroPercent():settings.opticalPercent();
-        }
-        float gainFor(HomeMouseSettings settings,int mode){
-            return pending?modeGain(mode,optical,gyro):settings.gainFor(mode);
-        }
-        void save(HomeMouseSettings settings){
-            if(!pending)return;
-            pending=false;
-            settings.saveSensitivities(optical,gyro,scroll);
-        }
-    }
-
     // Return zero when no change should be announced.
     int adjustSensitivity(int mode,int step){
         if(mode!=JoyInput.OPTICAL&&mode!=JoyInput.GYRO)return 0;

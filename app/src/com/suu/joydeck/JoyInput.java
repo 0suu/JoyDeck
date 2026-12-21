@@ -6,9 +6,6 @@ final class JoyInput {
     private final JoyPacket.Surface surface=new JoyPacket.Surface();
     private final AirMouse gyro=new AirMouse();
     private final ButtonBindings bindings=new ButtonBindings();
-    // Local adjustments must survive pointer transport rearming, including deferred short presses.
-    private ButtonBindings sensitivityBindings;
-    private static final int SENSITIVITY_MASK=(1<<ButtonBindings.SENSITIVITY_UP)|(1<<ButtonBindings.SENSITIVITY_DOWN);
     private final WheelRepeat wheel=new WheelRepeat();
     private int mode;
 
@@ -30,11 +27,7 @@ final class JoyInput {
     }
     boolean setAxes(int axes){return gyro.configure(axes);}
     int gyroAxes(){return gyro.axes();}
-    boolean setBindings(int[] map){
-        if(!bindings.set(map))return false;
-        sensitivityBindings=bindings.sensitivityTracker();
-        return true;
-    }
+    boolean setBindings(int[] map){return bindings.set(map);}
     void tuneScroll(int percent){wheel.tune(percent);}
     boolean accept(JoyPacket packet){return surface.accept(packet);}
     void observe(InputDiagnostics diagnostics,JoyPacket packet,int model,long now){
@@ -43,33 +36,22 @@ final class JoyInput {
 
     Frame map(JoyPacket packet,long now,boolean systemActions,boolean gyroVibrating){
         int actions=bindings.apply(packet.bindButtons,packet.stickX,packet.stickY,now);
-        int step=0;
-        if(sensitivityBindings!=null){
-            int local=sensitivityBindings.apply(packet.bindButtons,packet.stickX,packet.stickY,now);
-            actions&=~SENSITIVITY_MASK;
-            // Respect mode shortcuts even while pointer clicks are disarmed.
-            int localMode=ButtonBindings.requestedMode(local,mode);
-            if(systemActions&&(localMode<0||localMode==mode)){
-                actions|=local&SENSITIVITY_MASK;
-                step=sensitivityBindings.sensitivityStep();
-            }
-        }
         int requestedMode=systemActions?ButtonBindings.requestedMode(actions,mode):-1;
         if(requestedMode>=0&&requestedMode!=mode)
-            return new Frame(requestedMode,0,0,0,0,false,false,false,false,false);
+            return new Frame(requestedMode,0,0,0,false,false,false,false,false);
 
         boolean deliberate=packet.bindButtons!=0||actions!=0||bindings.active();
-        if(mode==OFF)return new Frame(-1,actions,step,0,0,systemActions,deliberate,false,false,true);
-        if(mode==OPTICAL)return new Frame(-1,actions,step,surface.dx,surface.dy,systemActions,deliberate,false,false,true);
+        if(mode==OFF)return new Frame(-1,actions,0,0,systemActions,deliberate,false,false,true);
+        if(mode==OPTICAL)return new Frame(-1,actions,surface.dx,surface.dy,systemActions,deliberate,false,false,true);
 
         boolean calibrate=systemActions&&ButtonBindings.triggered(actions,ButtonBindings.CALIBRATE);
         if(calibrate)gyro.reset();
         if(gyroVibrating){
             gyro.recenter();
-            return new Frame(-1,actions,step,0,0,systemActions,deliberate,false,calibrate,gyro.calibrated());
+            return new Frame(-1,actions,0,0,systemActions,deliberate,false,calibrate,gyro.calibrated());
         }
         int[] motion=gyro.sample(packet.gyroX,packet.gyroY,packet.gyroZ,now);
-        return new Frame(-1,actions,step,motion[0],motion[1],systemActions,deliberate,
+        return new Frame(-1,actions,motion[0],motion[1],systemActions,deliberate,
             gyro.deliberateMotion(),calibrate,gyro.calibrated());
     }
 
@@ -83,24 +65,21 @@ final class JoyInput {
     boolean restoreGyroCalibration(AirMouse.Calibration saved){return gyro.restoreCalibration(saved);}
     void recenter(){gyro.recenter();wheel.reset();}
     void resetScroll(){wheel.reset();}
-    void rearmPointer(){bindings.reset();wheel.reset();}
-    void resetSensitivityBindings(){if(sensitivityBindings!=null)sensitivityBindings.reset();}
-    void rearm(){rearmPointer();resetSensitivityBindings();}
+    void rearm(){bindings.reset();wheel.reset();}
     void resumeHeld(int physical,long since){bindings.resumeHeld(physical,since);}
-    void neutralize(){surface.reset();gyro.recenter();rearm();}
+    void neutralize(){surface.reset();recenter();bindings.reset();}
     void reset(){surface.reset();gyro.reset();rearm();}
 
     static final class Frame {
         final int requestedMode,dx,dy;
         final boolean deliberate,gyroMotion,calibrate,pointerReady;
-        private final int actions,step;
+        private final int actions;
         private final boolean systemActions;
 
-        Frame(int requestedMode,int actions,int step,int dx,int dy,boolean systemActions,
+        Frame(int requestedMode,int actions,int dx,int dy,boolean systemActions,
               boolean deliberate,boolean gyroMotion,boolean calibrate,boolean pointerReady){
             this.requestedMode=requestedMode;
             this.actions=actions;
-            this.step=step;
             this.dx=dx;
             this.dy=dy;
             this.systemActions=systemActions;
@@ -111,7 +90,6 @@ final class JoyInput {
         }
 
         boolean triggers(int action){return systemActions&&ButtonBindings.triggered(actions,action);}
-        int sensitivityStep(){return step;}
         boolean center(int action){return heldButtons()==0&&ButtonBindings.tapButtons(actions)==0&&triggers(action);}
         int heldButtons(){return actions&(ButtonBindings.PRIMARY|ButtonBindings.SECONDARY);}
         int mouseButtons(){return pointerReady?heldButtons():0;}

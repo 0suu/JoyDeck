@@ -7,9 +7,6 @@ import android.widget.SeekBar;
 
 /** Give the whole tall slider lane to its thumb, not the surrounding page scroll. */
 final class AimSeekBar extends SeekBar {
-    private boolean touching;
-    private int overrideProgress=-1;
-
     AimSeekBar(Context context){
         super(context);
         GradientDrawable thumb=new GradientDrawable();
@@ -18,29 +15,13 @@ final class AimSeekBar extends SeekBar {
         setThumb(thumb);setThumbOffset(dp(13));
     }
     private int dp(int i){return Math.round(i*getResources().getDisplayMetrics().density);}
-    // In a scroll container tracking can start on UP, after the button changed the value.
-    void syncProgress(int value){
-        if(touching&&value!=getProgress())overrideProgress=value;
-        setProgress(value);
-    }
-    boolean restoreButtonOverride(){
-        if(overrideProgress<0)return false;
-        setProgress(overrideProgress);
-        return true;
-    }
     @Override public boolean onTouchEvent(MotionEvent event){
         int action=event.getActionMasked();
-        if(action==MotionEvent.ACTION_DOWN){
-            touching=isEnabled();
-            overrideProgress=-1;
-            if(touching&&getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
-        }
+        if(action==MotionEvent.ACTION_DOWN&&isEnabled()&&getParent()!=null)
+            getParent().requestDisallowInterceptTouchEvent(true);
         boolean handled=super.onTouchEvent(event);
-        if(!handled||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
-            touching=false;
-            overrideProgress=-1;
-            if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
-        }
+        if((!handled||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)&&getParent()!=null)
+            getParent().requestDisallowInterceptTouchEvent(false);
         return handled;
     }
 }

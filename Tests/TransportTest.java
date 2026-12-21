@@ -382,53 +382,6 @@ public final class TransportTest {
         input.accept(report);
         return input.map(report,sequence*20L,true,false);
     }
-    static void sensitivityBindings(){
-        JoyInput input=new JoyInput();
-        int[] map=ButtonBindings.defaults();
-        map[3]=ButtonBindings.SENSITIVITY_UP;
-        map[4]=ButtonBindings.SENSITIVITY_DOWN;
-        input.setBindings(map);
-        movingReport(input,0,0);
-        eq(movingReport(input,1,0x2000).sensitivityStep(),20,"increase on press");
-        eq(movingReport(input,2,0x2000).sensitivityStep(),0,"holding does not repeat");
-        movingReport(input,3,0);
-        eq(movingReport(input,4,0x2000).sensitivityStep(),20,"another press increases again");
-        movingReport(input,5,0);
-        eq(movingReport(input,6,0x3000).sensitivityStep(),0,"opposite steps cancel");
-        movingReport(input,7,0);
-        eq(input.map(right(8,0,0,150,0x1000),160,false,false).sensitivityStep(),0,"input test suppresses changes");
-        movingReport(input,9,0);
-        eq(movingReport(input,10,0x1000).sensitivityStep(),-20,"decrease on press");
-        map[ButtonBindings.COUNT+3]=ButtonBindings.SENSITIVITY_DOWN;
-        input.setBindings(map);
-        movingReport(input,11,0);
-        eq(movingReport(input,12,0x2000).sensitivityStep(),0,"wait for short or long press");
-        eq(movingReport(input,38,0x2000).sensitivityStep(),-20,"long press decreases once");
-        eq(movingReport(input,39,0x2000).sensitivityStep(),0,"no long press repeat");
-        eq(movingReport(input,40,0).sensitivityStep(),0,"release does not also increase");
-        movingReport(input,41,0x2000);
-        eq(movingReport(input,42,0).sensitivityStep(),20,"short press increases on release");
-        map[4]=ButtonBindings.SENSITIVITY_UP;
-        input.setBindings(map);
-        movingReport(input,43,0);
-        movingReport(input,44,0x2000);
-        eq(movingReport(input,45,0x1000).sensitivityStep(),40,"release and press count independently");
-        eq(movingReport(input,46,0x1000).sensitivityStep(),0,"no repeat after combined steps");
-        movingReport(input,47,0);
-        movingReport(input,48,0x2000);
-        input.neutralize();
-        eq(movingReport(input,49,0).sensitivityStep(),0,"an input gap drops pending short presses");
-        movingReport(input,50,0x2000);
-        input.setBindings(ButtonBindings.defaults());
-        eq(movingReport(input,51,0).sensitivityStep(),0,"remapping drops pending short presses");
-        eq(movingReport(input,52,0x1000).sensitivityStep(),0,"removing all sensitivity bindings disables adjustment");
-        map[3]=ButtonBindings.NONE;
-        map[4]=ButtonBindings.NONE;
-        input.setBindings(map);
-        movingReport(input,53,0);
-        movingReport(input,54,0x2000);
-        eq(movingReport(input,80,0x2000).sensitivityStep(),-20,"a hold-only binding enables sensitivity again");
-    }
     static void offMode(){
         JoyInput input=new JoyInput();
         int[] map=ButtonBindings.defaults();
@@ -663,7 +616,7 @@ public final class TransportTest {
         eq(RememberedJoyCon.of(address,LEFT,65535).addressType,RememberedJoyCon.UNKNOWN,"older API or unknown LE type remains unknown");
     }
     public static void main(String[] args)throws Exception{
-        protocol();rememberedJoyCon();actionDefinitions();defaultBindings();stickDirections();toggleBinding();quickSettingsBindings();holdBinding();hapticReports();reconnectPolicy();inputSilence();inputMapping();gyroRecalibration();sensitivityBindings();offMode();outputRetry();diagnostics();handIdle();if(args.length==0||!args[0].equals("--packet-only"))global();
+        protocol();rememberedJoyCon();actionDefinitions();defaultBindings();stickDirections();toggleBinding();quickSettingsBindings();holdBinding();hapticReports();reconnectPolicy();inputSilence();inputMapping();gyroRecalibration();offMode();outputRetry();diagnostics();handIdle();if(args.length==0||!args[0].equals("--packet-only"))global();
         System.out.println(n+" transport assertions passed");
     }
 }

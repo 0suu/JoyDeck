@@ -111,19 +111,6 @@ public final class HomeMouseSettingsTest {
             "gyro lower bound");
         check(new HomeMouseSettings(prefs).gyroPercent()==100&&settings.opticalPercent()==37&&settings.scrollPercent()==120,
             "steps persist without touching other sliders");
-        HomeMouseSettings.Preview preview=new HomeMouseSettings.Preview();
-        preview.update(100,460,180);
-        check(preview.gainFor(settings,JoyInput.OPTICAL)==1f&&preview.scrollPercent(settings)==180,
-            "a settings reload keeps the live preview");
-        preview.save(settings);
-        check(settings.adjustSensitivity(JoyInput.OPTICAL,20)==120,"increase starts at dragged optical value");
-        preview.save(settings);
-        check(settings.opticalPercent()==120&&settings.scrollPercent()==180,
-            "releasing the slider cannot overwrite the step or reset scroll");
-        preview.update(120,550,180);
-        preview.save(settings);
-        check(settings.adjustSensitivity(JoyInput.GYRO,-20)==530&&preview.percent(settings,JoyInput.GYRO)==530,
-            "gyro decrease and feedback use the latest value");
         values.clear();
         values.put("gain",67);
         values.put("gainGyro",22);

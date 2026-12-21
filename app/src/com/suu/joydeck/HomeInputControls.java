@@ -18,9 +18,12 @@ final class HomeInputControls {
     private final HomeMouseSettings settings;
     private Button opticalMode, gyroMode, offMode, centerPointer;
     private Switch flip, flipY, swapButtons, fast, autoHand;
-    private AimSeekBar opticalGain, gyroGain, scrollGain;
+    private SeekBar opticalGain, gyroGain, scrollGain;
     private TextView opticalSensitivity, gyroSensitivity, scrollSensitivity;
     private int smoothIndex, axisIndex;
+    private boolean pendingSensitivity;
+    private static boolean editingOptical,editingGyro;
+    static boolean editingSensitivity(int mode){return mode==JoyInput.GYRO?editingGyro:editingOptical;}
 
     HomeInputControls(HomeViews ui, HomeMouseSettings settings){
         this.ui = ui;
@@ -91,11 +94,11 @@ final class HomeInputControls {
         centerPointer.setEnabled(enabled);
     }
 
-    private AimSeekBar slider(LinearLayout column,String label,int value,int max){
+    private SeekBar slider(LinearLayout column,String label,int value,int max){
         return slider(column,label,value,2,max);
     }
-    private AimSeekBar slider(LinearLayout column,String label,int value,int min,int max){
-        AimSeekBar bar=new AimSeekBar(column.getContext());
+    private SeekBar slider(LinearLayout column,String label,int value,int min,int max){
+        SeekBar bar=new AimSeekBar(column.getContext());
         bar.setMin(min);bar.setMax(max);bar.setProgress(Math.max(min,Math.min(max,value)));
         bar.setContentDescription(label);
         bar.setProgressTintList(ColorStateList.valueOf(CONTROL));
@@ -113,19 +116,25 @@ final class HomeInputControls {
             private boolean tracking;
 
             @Override public void onProgressChanged(SeekBar view, int progress, boolean fromUser){
-                if(!fromUser||bar.restoreButtonOverride())return;
+                if (!fromUser) return;
                 updateSensitivityLabels();
-                JoyService.previewSensitivity(gain(opticalGain),gain(gyroGain),gain(scrollGain));
-                if(!tracking)savePendingSensitivity();
+                if (tracking) {
+                    pendingSensitivity = true;
+                    JoyService.previewSensitivity(gain(opticalGain),gain(gyroGain),gain(scrollGain));
+                } else saveSensitivities();
             }
 
             @Override public void onStartTrackingTouch(SeekBar view){
                 tracking = true;
+                if(view==opticalGain)editingOptical=true;
+                if(view==gyroGain)editingGyro=true;
             }
 
             @Override public void onStopTrackingTouch(SeekBar view){
                 tracking = false;
-                savePendingSensitivity();
+                if(view==opticalGain)editingOptical=false;
+                if(view==gyroGain)editingGyro=false;
+                if(pendingSensitivity)saveSensitivities();
             }
         });
         return bar;
@@ -142,17 +151,20 @@ final class HomeInputControls {
     }
 
     void syncSensitivity(String key){
-        // Only refresh the changed slider so a drag on another one keeps its preview.
-        boolean optical=key==null||HomeMouseSettings.isOpticalGainKey(key);
-        boolean gyro=key==null||HomeMouseSettings.isGyroGainKey(key);
-        if(!optical&&!gyro)return;
-        if(optical)opticalGain.syncProgress(settings.opticalPercent());
-        if(gyro)gyroGain.syncProgress(settings.gyroPercent());
-        updateSensitivityLabels();
+        if(key==null||HomeMouseSettings.isOpticalGainKey(key))opticalGain.setProgress(settings.opticalPercent());
+        if(key==null||HomeMouseSettings.isGyroGainKey(key))gyroGain.setProgress(settings.gyroPercent());
+        if(key==null)scrollGain.setProgress(settings.scrollPercent());
+        if(key==null||HomeMouseSettings.isSensitivityKey(key))updateSensitivityLabels();
     }
 
     void savePendingSensitivity() {
-        JoyService.saveSensitivityPreview(settings);
+        editingOptical=editingGyro=false;
+        if (pendingSensitivity) saveSensitivities();
+    }
+
+    private void saveSensitivities() {
+        settings.saveSensitivities(gain(opticalGain), gain(gyroGain), gain(scrollGain));
+        pendingSensitivity = false;
     }
 
     private void saveInputOptions() {

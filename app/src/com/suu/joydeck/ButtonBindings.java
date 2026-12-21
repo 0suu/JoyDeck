@@ -88,16 +88,6 @@ final class ButtonBindings {
         if(Arrays.equals(options,n))return false;
         options=n;reset();return true;
     }
-    ButtonBindings sensitivityTracker(){
-        for(int action:options){
-            if(action==SENSITIVITY_UP||action==SENSITIVITY_DOWN){
-                ButtonBindings tracker=new ButtonBindings();
-                tracker.options=options; // set() replaces the whole sanitized profile.
-                return tracker;
-            }
-        }
-        return null;
-    }
     void reset(){prior=0;longFired=0;suppressedShort=0;armed=false;stick.reset();}
     // A wake must not replay a short click. A physical hold that continues
     // through the mouse handshake can still deliberately activate its action.
@@ -137,12 +127,7 @@ final class ButtonBindings {
         int direction=stick.update(rawX,rawY);
         return apply(physical|(direction<0||(options[direction]==NONE&&options[COUNT+direction]==NONE)?0:1<<direction),now);
     }
-    // The action bitset alone cannot distinguish two identical shortcuts in one report.
-    private int sensitivityStep;
-    int sensitivityStep(){return sensitivityStep;}
-
     int apply(int physical,long now){
-        sensitivityStep=0;
         if(!armed){if(physical!=0)return 0;armed=true;}
         int edges=physical&~prior,released=prior&~physical;
         int out=0;
@@ -167,9 +152,7 @@ final class ButtonBindings {
         prior=physical;longFired&=physical;suppressedShort&=physical;
         return out;
     }
-    private int state(int action,boolean edge,boolean pulse){
-        if(edge&&action==SENSITIVITY_UP)sensitivityStep+=20;
-        if(edge&&action==SENSITIVITY_DOWN)sensitivityStep-=20;
+    private static int state(int action,boolean edge,boolean pulse){
         ActionDefinition definition=definition(action);
         if(definition==null)return 0;
         switch(definition.type){
