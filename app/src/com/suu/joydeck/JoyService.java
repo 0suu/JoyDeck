@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo;
 import android.os.*;
 import android.provider.Settings;
 import android.util.Log;
+import android.widget.Toast;
 import java.util.*;
 import static com.suu.joydeck.JoyPacket.*;
 
@@ -75,6 +76,7 @@ public final class JoyService extends Service {
         settingsChanges.post(reloadSettings);
     };
     private HomeMouseSettings settings;
+    private Toast sensitivityToast;
     private JoyConRegistration registration;
     private BluetoothLeScanner scanner;
     private ScanCallback scan;
@@ -118,7 +120,11 @@ public final class JoyService extends Service {
     private final MouseDispatcher.Host mouseHost=new MouseDispatcher.Host(){
         @Override public void log(String message){logStatus(message);}
         @Override public void onModeRequested(int mode){switchModeFromButton(mode);}
-        @Override public void onFrameMapped(JoyInput.Frame frame){updateGyroCalibration(frame);}
+        @Override public void onFrameMapped(JoyInput.Frame frame){
+            updateGyroCalibration(frame);
+            int step=frame.sensitivityStep();
+            if(step!=0)adjustSensitivity(mouse.input().mode(),step);
+        }
         @Override public void onHandPauseStarting(){outputGeneration++;}
         @Override public boolean mayResumeHandOutput(){return setup.streaming()&&!stopRequested;}
         @Override public void onHandOutputResumed(long now){prepareMouseAfterResume(now);}
@@ -305,6 +311,17 @@ public final class JoyService extends Service {
             else if(!mouse.handPaused())mouse.resetHandActivity(SystemClock.elapsedRealtime());
         }
     }
+    private void adjustSensitivity(int mode,int step){
+        int percent=settings.adjustSensitivity(mode,step);
+        if(percent==0)return;
+        String message=mode==JoyInput.GYRO
+            ?tr("ジャイロ感度を"+percent+"%にしました","Gyro sensitivity set to "+percent+"%")
+            :tr("光学マウス感度を"+percent+"%にしました","Optical sensitivity set to "+percent+"%");
+        if(sensitivityToast!=null)sensitivityToast.cancel();
+        sensitivityToast=Toast.makeText(this,message,Toast.LENGTH_SHORT);
+        sensitivityToast.show();
+    }
+
     private void switchModeFromButton(int mode){
         settings.setMode(mode);
         settingsChanges.removeCallbacks(reloadSettings);
@@ -785,6 +802,7 @@ public final class JoyService extends Service {
     }
     @Override public void onDestroy(){
         unregisterReceiver(waitConditions);
+        if(sensitivityToast!=null)sensitivityToast.cancel();
         settings.stopListening(settingsListener);
         settingsChanges.removeCallbacks(reloadSettings);
         starts.finish(sessionGeneration);

@@ -144,6 +144,16 @@ final class HomeInputControls {
         scrollGain.setStateDescription(scrollPercent+"%");
     }
 
+    void syncSensitivity(String key){
+        // Only refresh the changed slider so a drag on another one keeps its preview.
+        boolean optical=key==null||HomeMouseSettings.isOpticalGainKey(key);
+        boolean gyro=key==null||HomeMouseSettings.isGyroGainKey(key);
+        if(!optical&&!gyro)return;
+        if(optical)opticalGain.setProgress(settings.opticalPercent());
+        if(gyro)gyroGain.setProgress(settings.gyroPercent());
+        updateSensitivityLabels();
+    }
+
     void savePendingSensitivity() {
         if (pendingSensitivity) saveSensitivities();
     }

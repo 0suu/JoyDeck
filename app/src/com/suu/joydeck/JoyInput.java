@@ -90,6 +90,11 @@ final class JoyInput {
         }
 
         boolean triggers(int action){return systemActions&&ButtonBindings.triggered(actions,action);}
+        int sensitivityStep(){
+            boolean up=triggers(ButtonBindings.SENSITIVITY_UP);
+            boolean down=triggers(ButtonBindings.SENSITIVITY_DOWN);
+            return up==down?0:(up?20:-20);
+        }
         boolean center(int action){return heldButtons()==0&&ButtonBindings.tapButtons(actions)==0&&triggers(action);}
         int heldButtons(){return actions&(ButtonBindings.PRIMARY|ButtonBindings.SECONDARY);}
         int mouseButtons(){return pointerReady?heldButtons():0;}

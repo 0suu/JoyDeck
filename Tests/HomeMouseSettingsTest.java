@@ -96,6 +96,22 @@ public final class HomeMouseSettingsTest {
         check(settings.preferHands()&&settings.fastBle()&&!settings.invertX(),"fresh misc defaults");
         check(Arrays.equals(settings.bindings(),ButtonBindings.defaults()),"fresh settings use the current default bindings");
         check(values.isEmpty(),"reading settings does not write defaults to storage");
+        check(settings.adjustSensitivity(JoyInput.OFF,20)==0&&values.isEmpty(),"off ignores sensitivity buttons");
+        check(settings.adjustSensitivity(JoyInput.GYRO,20)==320&&settings.gainFor(1)==6.4f
+            &&values.size()==1,"gyro changes by displayed points and preserves the multiplier");
+        check(settings.adjustSensitivity(JoyInput.OPTICAL,-20)==2&&settings.gyroPercent()==320,"optical changes independently");
+        check(settings.adjustSensitivity(JoyInput.OPTICAL,-20)==0,"no announcement at optical minimum");
+        settings.saveSensitivities(193,993,120);
+        check(settings.adjustSensitivity(JoyInput.OPTICAL,20)==200&&settings.adjustSensitivity(JoyInput.GYRO,20)==1000,
+            "partial steps stop at each maximum");
+        check(settings.adjustSensitivity(JoyInput.GYRO,20)==0&&settings.adjustSensitivity(JoyInput.OPTICAL,20)==0,
+            "no announcement at maximum");
+        settings.saveSensitivities(37,109,120);
+        check(settings.adjustSensitivity(JoyInput.GYRO,-20)==100&&settings.adjustSensitivity(JoyInput.GYRO,-20)==0,
+            "gyro lower bound");
+        check(new HomeMouseSettings(prefs).gyroPercent()==100&&settings.opticalPercent()==37&&settings.scrollPercent()==120,
+            "steps persist without touching other sliders");
+        values.clear();
         values.put("gain",67);
         values.put("gainGyro",22);
         check(settings.opticalPercent()==HomeMouseSettings.OPTICAL_DEFAULT&&settings.gyroPercent()==100&&values.get("gainGyro").equals(22),
@@ -128,6 +144,8 @@ public final class HomeMouseSettingsTest {
         map[ButtonBindings.COUNT+ButtonBindings.STICK_PRESS]=ButtonBindings.NONE;
         map[ButtonBindings.HOME_OR_CAPTURE]=ButtonBindings.NONE;
         map[ButtonBindings.STICK_UP]=ButtonBindings.NONE;
+        map[3]=ButtonBindings.SENSITIVITY_UP;
+        map[ButtonBindings.COUNT+3]=ButtonBindings.SENSITIVITY_DOWN;
         map[ButtonBindings.COUNT+4]=ButtonBindings.OFF_MODE;
         settings.saveBindings(map);
         check(settings.bindings()[ButtonBindings.STICK_PRESS]==ButtonBindings.CALIBRATE,"explicit short-press assignment is retained");

@@ -72,6 +72,7 @@ public final class HomeActivity extends Activity {
     private Button connectionStop, forgetController;
     private final SharedPreferences.OnSharedPreferenceChangeListener prefsWatch=(p,key)->{
         if(HomeMouseSettings.isModeKey(key))syncMode();
+        else inputControls.syncSensitivity(key);
     };
     private void syncMode(){
         inputControls.updateModeDisplay();
@@ -685,6 +686,7 @@ public final class HomeActivity extends Activity {
         super.onStart();
         if (pages == null) return;
         settings.registerOnSharedPreferenceChangeListener(prefsWatch);
+        inputControls.syncSensitivity(null);
         syncMode();
         handler.post(refresh);
     }

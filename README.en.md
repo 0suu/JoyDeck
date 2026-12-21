@@ -39,6 +39,8 @@ If you allow notifications, you can check the connection status and select **Dis
 
 Under **Controls**, choose **Optical**, **Gyro**, or **Off** and adjust the sensitivity. Under **Button mapping**, you can assign clicks, scrolling, recent apps, or a shortcut to a specific pointer mode.
 
+Assign **Increase sensitivity** or **Decrease sensitivity** under **Button mapping**. Each press adjusts the active optical or gyro sensitivity by 20 percentage points (for example, from 300% to 320%). The new value appears briefly on screen. These actions have no effect in Off mode.
+
 | Default control | Action |
 | --- | --- |
 | R (right Joy-Con) or L (left) | Left-click |
