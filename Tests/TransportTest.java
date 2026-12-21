@@ -38,6 +38,7 @@ public final class TransportTest {
             ButtonBindings.APP_LIST,ButtonBindings.RECENTS,ButtonBindings.QUICK_SETTINGS,
             ButtonBindings.VUP,ButtonBindings.VDOWN,ButtonBindings.MUTE,ButtonBindings.TOGGLE_MODE,
             ButtonBindings.OPTICAL_MODE,ButtonBindings.GYRO_MODE,ButtonBindings.OFF_MODE,
+            ButtonBindings.SENSITIVITY_UP,ButtonBindings.SENSITIVITY_DOWN,
             ButtonBindings.CENTER_POINTER,ButtonBindings.CENTER_VIEW,ButtonBindings.CALIBRATE
         };
         int[] actual=ButtonBindings.selectableActionIds();

@@ -7,6 +7,7 @@ final class ButtonBindings {
     static final int PLUS_OR_MINUS=9, HOME_OR_CAPTURE=10, C=11;
     // These IDs are stored in user profiles. IDs 3 and 19 belong to retired actions.
     static final int NONE=0, PRIMARY=1, SECONDARY=2, BACK=4, VUP=5, VDOWN=6, MUTE=7, CALIBRATE=8, CENTER_POINTER=9, OPTICAL_MODE=10, GYRO_MODE=11, SCROLL_UP=12, SCROLL_DOWN=13, TOGGLE_MODE=14, APP_LIST=15, CENTER_VIEW=16, RECENTS=17, QUICK_SETTINGS=18, OFF_MODE=20;
+    static final int SENSITIVITY_UP=21, SENSITIVITY_DOWN=22;
     static final int HOLD_MS=500, ACTION_BIT_LIMIT=28;
     private static final int WHEEL_UP=4,WHEEL_DOWN=8, PULSE_SHIFT=ACTION_BIT_LIMIT;
     private enum ActionType { NONE, MOUSE_BUTTON, WHEEL_UP, WHEEL_DOWN, CONSUMER_KEY, SYSTEM_ACTION }
@@ -37,6 +38,8 @@ final class ButtonBindings {
         new ActionDefinition(OPTICAL_MODE,"光学モードへ切り替え","Switch to Optical",ActionType.SYSTEM_ACTION),
         new ActionDefinition(GYRO_MODE,"ジャイロモードへ切り替え","Switch to Gyro",ActionType.SYSTEM_ACTION),
         new ActionDefinition(OFF_MODE,"オフモードへ切り替え","Switch to Off",ActionType.SYSTEM_ACTION),
+        new ActionDefinition(SENSITIVITY_UP,"感度を上げる","Increase sensitivity",ActionType.SYSTEM_ACTION),
+        new ActionDefinition(SENSITIVITY_DOWN,"感度を下げる","Decrease sensitivity",ActionType.SYSTEM_ACTION),
         new ActionDefinition(CENTER_POINTER,"カーソルを中央に戻す","Center pointer",ActionType.SYSTEM_ACTION),
         new ActionDefinition(CENTER_VIEW,"正面をリセット","Recenter view",ActionType.SYSTEM_ACTION),
         new ActionDefinition(CALIBRATE,"ジャイロ再校正","Recalibrate gyro",ActionType.SYSTEM_ACTION)

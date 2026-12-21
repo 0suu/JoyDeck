@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo;
 import android.os.*;
 import android.provider.Settings;
 import android.util.Log;
+import android.widget.Toast;
 import java.util.*;
 import static com.suu.joydeck.JoyPacket.*;
 
@@ -67,14 +68,28 @@ public final class JoyService extends Service {
         @Override public void pulseQueued(){logStatus("Joy-Con feedback pulse queued");}
         @Override public void playerLedsQueued(int player){logStatus("Joy-Con player "+player+" LED pattern queued");}
     });
+    private volatile boolean stopRequested;
+    private HomeMouseSettings settings;
     private final Handler settingsChanges=new Handler(Looper.getMainLooper());
     private final Runnable reloadSettings=this::applySettings;
     private final SharedPreferences.OnSharedPreferenceChangeListener settingsListener=(prefs,key)->{
+        if(stopRequested)return;
+        if(HomeMouseSettings.isSensitivityKey(key)){
+            int mode=mouse.input().mode();
+            if(HomeMouseSettings.isOpticalGainKey(key)||HomeMouseSettings.isGyroGainKey(key))
+                global.tune(mode,settings.gainFor(mode),!settings.invertX());
+            else mouse.input().tuneScroll(settings.scrollPercent());
+            return;
+        }
         if(!HomeMouseSettings.affectsInput(key))return;
         settingsChanges.removeCallbacks(reloadSettings);
-        settingsChanges.post(reloadSettings);
+        // A queued input report must see the UI mode when resolving simultaneous shortcuts.
+        if(HomeMouseSettings.isModeKey(key))applySettings();
+        else settingsChanges.post(reloadSettings);
     };
-    private HomeMouseSettings settings;
+    private Toast sensitivityToast;
+    private int pendingMode=JoyInput.OFF;
+    private final Runnable announceSensitivity=this::showSensitivity;
     private JoyConRegistration registration;
     private BluetoothLeScanner scanner;
     private ScanCallback scan;
@@ -96,7 +111,6 @@ public final class JoyService extends Service {
     private int currentModel;
     private final InputSilence silence=new InputSilence();
     private boolean fast, preferHands;
-    private volatile boolean stopRequested;
     private List<RememberedJoyCon> reconnectProfiles=Collections.emptyList();
     private long syncAdvertisementNanos;
     private final ReconnectBudget reconnectBudget=new ReconnectBudget();
@@ -119,6 +133,7 @@ public final class JoyService extends Service {
         @Override public void log(String message){logStatus(message);}
         @Override public void onModeRequested(int mode){switchModeFromButton(mode);}
         @Override public void onFrameMapped(JoyInput.Frame frame){updateGyroCalibration(frame);}
+        @Override public void onSensitivityStep(int step){adjustSensitivity(step);}
         @Override public void onHandPauseStarting(){outputGeneration++;}
         @Override public boolean mayResumeHandOutput(){return setup.streaming()&&!stopRequested;}
         @Override public void onHandOutputResumed(long now){prepareMouseAfterResume(now);}
@@ -305,10 +320,32 @@ public final class JoyService extends Service {
             else if(!mouse.handPaused())mouse.resetHandActivity(SystemClock.elapsedRealtime());
         }
     }
+    private void adjustSensitivity(int step){
+        int mode=settings.mode();
+        if(HomeInputControls.editingSensitivity(mode))return;
+        if(settings.adjustSensitivity(mode,step)!=0)pendingMode=mode;
+        // A further press at the limit still postpones the previous change's confirmation.
+        if(pendingMode!=JoyInput.OFF){
+            settingsChanges.removeCallbacks(announceSensitivity);
+            settingsChanges.postDelayed(announceSensitivity,400);
+        }
+    }
+
+    private void showSensitivity(){
+        int mode=pendingMode;
+        pendingMode=JoyInput.OFF;
+        if(stopRequested||mode==JoyInput.OFF||HomeInputControls.editingSensitivity(mode))return;
+        int percent=mode==JoyInput.GYRO?settings.gyroPercent():settings.opticalPercent();
+        String message=mode==JoyInput.GYRO
+            ?tr("ジャイロ感度を"+percent+"%にしました","Gyro sensitivity set to "+percent+"%")
+            :tr("光学マウス感度を"+percent+"%にしました","Optical sensitivity set to "+percent+"%");
+        if(sensitivityToast!=null)sensitivityToast.cancel();
+        sensitivityToast=Toast.makeText(this,message,Toast.LENGTH_SHORT);
+        sensitivityToast.show();
+    }
+
     private void switchModeFromButton(int mode){
-        settings.setMode(mode);
-        settingsChanges.removeCallbacks(reloadSettings);
-        applySettings();
+        settings.setMode(mode); // The main-thread preference listener applies the mode synchronously.
         if(mouse.handPaused())resumeHandMouse();
         else mouse.resetHandActivity(SystemClock.elapsedRealtime());
         String name=mode==JoyInput.OPTICAL?"optical":mode==JoyInput.GYRO?"gyro":"off";
@@ -762,6 +799,8 @@ public final class JoyService extends Service {
         }
     }
     private void clear(){
+        settingsChanges.removeCallbacks(announceSensitivity);
+        pendingMode=JoyInput.OFF;
         clearLink();
         reconnectProfiles=Collections.emptyList();
         global.close();
@@ -785,6 +824,7 @@ public final class JoyService extends Service {
     }
     @Override public void onDestroy(){
         unregisterReceiver(waitConditions);
+        if(sensitivityToast!=null)sensitivityToast.cancel();
         settings.stopListening(settingsListener);
         settingsChanges.removeCallbacks(reloadSettings);
         starts.finish(sessionGeneration);

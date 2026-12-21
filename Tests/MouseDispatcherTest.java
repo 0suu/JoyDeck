@@ -38,6 +38,7 @@ public final class MouseDispatcherTest {
         boolean mayResume=true;
         final MouseDispatcher.Host host=new MouseDispatcher.Host(){
             @Override public void log(String message){events("log:"+message);}
+            @Override public void onSensitivityStep(int step){events("step:"+step);}
             @Override public void onModeRequested(int mode){dispatcher.input().setMode(mode);}
             @Override public void onFrameMapped(JoyInput.Frame frame){}
             @Override public void onHandPauseStarting(){}
@@ -160,6 +161,64 @@ public final class MouseDispatcherTest {
         check(count(rig.output.events,"centerPointer")==1,"a later accepted frame cannot send the consumed center request again");
     }
 
+    private static void sensitivityShortcuts(){
+        Rig rig=new Rig();
+        int[] map=ButtonBindings.defaults();
+        map[0]=map[1]=ButtonBindings.SENSITIVITY_UP;
+        map[3]=ButtonBindings.SENSITIVITY_DOWN;
+        map[ButtonBindings.COUNT+3]=ButtonBindings.SENSITIVITY_UP;
+        rig.dispatcher.input().setBindings(map);
+        rig.output.state=GlobalMouse.State.READY;
+        rig.report(1,0,0,150,0,0,true,null);
+        rig.report(2,0,0,150,0,6000,true,null);
+        rig.report(3,0,0,150,0x4000,6010,true,null);
+        rig.output.state=GlobalMouse.State.READY;
+        rig.report(4,0,0,150,0x4000,6050,true,null);
+        rig.report(5,0,0,150,0,6100,true,null);
+        check(!rig.output.events.contains("step:20"),"wake press is consumed");
+        rig.report(6,0,0,150,0xc000,6120,true,null);
+        rig.report(7,0,0,150,0xc000,6150,true,null);
+        rig.report(8,0,0,150,0,6180,true,null);
+        check(count(rig.output.events,"step:20")==1,"same action fires once, no repeat");
+        rig.report(9,0,0,150,0x2000,6200,true,null);
+        rig.report(10,0,0,150,0,6250,true,null);
+        rig.report(11,0,0,150,0x2000,6300,true,null);
+        rig.report(12,0,0,150,0x2000,6850,true,null);
+        rig.report(13,0,0,150,0,6900,true,null);
+        check(count(rig.output.events,"step:-20")==1&&count(rig.output.events,"step:20")==2,
+            "short and long bindings each fire once");
+        rig.report(14,0,0,150,0x2000,6920,true,null);
+        rig.report(15,0,0,150,0x4000,6950,true,null);
+        check(count(rig.output.events,"step:-20")==1&&count(rig.output.events,"step:20")==2,
+            "opposite actions in one report cancel");
+    }
+
+    private static void sensitivityGuards(){
+        int[] map=ButtonBindings.defaults();
+        map[0]=ButtonBindings.SENSITIVITY_UP;
+        for(int diagnostic:new int[]{InputDiagnostics.MONITOR,InputDiagnostics.MOUSE_TEST}){
+            Rig rig=new Rig();
+            rig.dispatcher.input().setBindings(map);
+            rig.diagnostics.setMode(diagnostic);
+            rig.output.state=GlobalMouse.State.READY;
+            rig.report(1,0,0,150,0,0,false,null);
+            rig.report(2,0,0,150,0x4000,20,false,null);
+            check(!rig.output.events.contains("step:20"),"diagnostics suppress sensitivity");
+        }
+        Rig rig=new Rig();
+        rig.dispatcher.input().setBindings(map);
+        rig.output.state=GlobalMouse.State.READY;
+        rig.report(1,0,0,150,0,0,false,null);
+        rig.dispatcher.input().setMode(JoyInput.OFF);
+        rig.report(2,0,0,150,0x4000,20,false,null);
+        check(!rig.output.events.contains("step:20"),"off ignores sensitivity");
+        rig.report(3,0,0,150,0,40,false,null);
+        rig.dispatcher.input().setMode(JoyInput.OPTICAL);
+        JoyInput.Frame frame=rig.report(4,0,0,150,0x24000,60,false,null);
+        check(frame.requestedMode==JoyInput.GYRO&&!rig.output.events.contains("step:20"),
+            "mode change wins over a simultaneous sensitivity press");
+    }
+
     private static void diagnosticsLimitOutput(){
         Rig monitor=new Rig();
         monitor.diagnostics.setMode(InputDiagnostics.MONITOR);
@@ -217,6 +276,8 @@ public final class MouseDispatcherTest {
         heldPressKeepsOneLongActionAcrossReady();
         stoppingServiceDoesNotRearmOnWake();
         wakeKeepsCenterRequestPending();
+        sensitivityShortcuts();
+        sensitivityGuards();
         diagnosticsLimitOutput();
         outputOrderIsStable();
         System.out.println(assertions+" mouse dispatcher assertions passed");

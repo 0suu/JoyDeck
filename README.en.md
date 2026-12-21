@@ -39,6 +39,8 @@ If you allow notifications, you can check the connection status and select **Dis
 
 Under **Controls**, choose **Optical**, **Gyro**, or **Off** and adjust the sensitivity. Under **Button mapping**, you can assign clicks, scrolling, recent apps, or a shortcut to a specific pointer mode.
 
+Assign **Increase sensitivity** or **Decrease sensitivity** under **Button mapping**. Each press adjusts the active mode by 20 percentage points (for example, 300% to 320%). Changes take effect immediately. A message shows the latest change about 0.4 seconds after the last press. Android may hide it while another app is in front. A short press that wakes the pointer is ignored, as are presses in Off mode or while dragging the same sensitivity slider.
+
 | Default control | Action |
 | --- | --- |
 | R (right Joy-Con) or L (left) | Left-click |

@@ -30,12 +30,16 @@ final class HomeMouseSettings {
         prefs.unregisterOnSharedPreferenceChangeListener(listener);
     }
 
+    static boolean isOpticalGainKey(String key){return OPTICAL_GAIN.equals(key);}
+    static boolean isGyroGainKey(String key){return GYRO_GAIN.equals(key);}
+    static boolean isSensitivityKey(String key){
+        return isOpticalGainKey(key)||isGyroGainKey(key)||SCROLL_GAIN.equals(key);
+    }
     static boolean isModeKey(String key) { return MODE.equals(key); }
     static boolean affectsInput(String key) {
-        if(key==null)return true; // SharedPreferences.clear() invalidates all settings.
+        if(key==null||isSensitivityKey(key))return true;
         switch(key){
             case MODE: case AXIS: case SMOOTH:
-            case OPTICAL_GAIN: case GYRO_GAIN: case SCROLL_GAIN:
             case FLIP_X: case FLIP_Y: case SWAP: case FAST: case AUTO_HAND:
                 return true;
             default:
@@ -67,6 +71,17 @@ final class HomeMouseSettings {
         return mode==JoyInput.GYRO||mode==JoyInput.OFF?mode:JoyInput.OPTICAL;
     }
     void setMode(int mode) { prefs.edit().putInt(MODE,validMode(mode)).apply(); }
+
+    // Return zero when no change should be announced.
+    int adjustSensitivity(int mode,int step){
+        if(mode!=JoyInput.OPTICAL&&mode!=JoyInput.GYRO)return 0;
+        boolean gyro=mode==JoyInput.GYRO;
+        int current=gyro?gyroPercent():opticalPercent();
+        int next=gyro?clampGyroPercent(current+step):clampOpticalPercent(current+step);
+        if(next==current)return 0;
+        prefs.edit().putInt(gyro?GYRO_GAIN:OPTICAL_GAIN,next).apply();
+        return next;
+    }
 
     void saveSensitivities(int optical,int gyro,int scroll){
         prefs.edit().putInt(OPTICAL_GAIN,clampOpticalPercent(optical))

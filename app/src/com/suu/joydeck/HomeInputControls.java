@@ -22,6 +22,8 @@ final class HomeInputControls {
     private TextView opticalSensitivity, gyroSensitivity, scrollSensitivity;
     private int smoothIndex, axisIndex;
     private boolean pendingSensitivity;
+    private static boolean editingOptical,editingGyro;
+    static boolean editingSensitivity(int mode){return mode==JoyInput.GYRO?editingGyro:editingOptical;}
 
     HomeInputControls(HomeViews ui, HomeMouseSettings settings){
         this.ui = ui;
@@ -124,11 +126,15 @@ final class HomeInputControls {
 
             @Override public void onStartTrackingTouch(SeekBar view){
                 tracking = true;
+                if(view==opticalGain)editingOptical=true;
+                if(view==gyroGain)editingGyro=true;
             }
 
             @Override public void onStopTrackingTouch(SeekBar view){
                 tracking = false;
-                savePendingSensitivity();
+                if(view==opticalGain)editingOptical=false;
+                if(view==gyroGain)editingGyro=false;
+                if(pendingSensitivity)saveSensitivities();
             }
         });
         return bar;
@@ -144,7 +150,15 @@ final class HomeInputControls {
         scrollGain.setStateDescription(scrollPercent+"%");
     }
 
+    void syncSensitivity(String key){
+        if(key==null||HomeMouseSettings.isOpticalGainKey(key))opticalGain.setProgress(settings.opticalPercent());
+        if(key==null||HomeMouseSettings.isGyroGainKey(key))gyroGain.setProgress(settings.gyroPercent());
+        if(key==null)scrollGain.setProgress(settings.scrollPercent());
+        if(key==null||HomeMouseSettings.isSensitivityKey(key))updateSensitivityLabels();
+    }
+
     void savePendingSensitivity() {
+        editingOptical=editingGyro=false;
         if (pendingSensitivity) saveSensitivities();
     }
 
