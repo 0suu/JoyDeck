@@ -408,6 +408,12 @@ public final class TransportTest {
         eq(movingReport(input,40,0).sensitivityStep(),0,"release does not also increase");
         movingReport(input,41,0x2000);
         eq(movingReport(input,42,0).sensitivityStep(),20,"short press increases on release");
+        map[4]=ButtonBindings.SENSITIVITY_UP;
+        input.setBindings(map);
+        movingReport(input,43,0);
+        movingReport(input,44,0x2000);
+        eq(movingReport(input,45,0x1000).sensitivityStep(),40,"release and press count independently");
+        eq(movingReport(input,46,0x1000).sensitivityStep(),0,"no repeat after combined steps");
     }
     static void offMode(){
         JoyInput input=new JoyInput();

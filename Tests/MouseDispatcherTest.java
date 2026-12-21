@@ -39,7 +39,9 @@ public final class MouseDispatcherTest {
         final MouseDispatcher.Host host=new MouseDispatcher.Host(){
             @Override public void log(String message){events("log:"+message);}
             @Override public void onModeRequested(int mode){dispatcher.input().setMode(mode);}
-            @Override public void onFrameMapped(JoyInput.Frame frame){}
+            @Override public void onFrameMapped(JoyInput.Frame frame){
+                if(frame.sensitivityStep()!=0)events("step:"+frame.sensitivityStep());
+            }
             @Override public void onHandPauseStarting(){}
             @Override public boolean mayResumeHandOutput(){return mayResume;}
             @Override public void onHandOutputResumed(long now){
@@ -160,6 +162,54 @@ public final class MouseDispatcherTest {
         check(count(rig.output.events,"centerPointer")==1,"a later accepted frame cannot send the consumed center request again");
     }
 
+    private static void sensitivityAcrossWake(){
+        for(boolean readyBeforeRelease:new boolean[]{false,true}){
+            for(boolean hold:new boolean[]{false,true}){
+                Rig rig=new Rig();
+                int[] map=ButtonBindings.defaults();
+                map[0]=ButtonBindings.SENSITIVITY_UP;
+                map[ButtonBindings.COUNT]=ButtonBindings.SENSITIVITY_DOWN;
+                rig.dispatcher.input().setBindings(map);
+                rig.output.state=GlobalMouse.State.READY;
+                rig.report(1,0,0,150,0,0,true,null);
+                rig.report(2,0,0,150,0,6000,true,null);
+                check(rig.dispatcher.handPaused(),"sensitivity test starts paused");
+                rig.report(3,0,0,150,0x4000,6010,true,null);
+                if(readyBeforeRelease)rig.output.state=GlobalMouse.State.READY;
+                rig.report(4,0,0,150,0x4000,6050,true,null);
+                long release=hold?6600:6100;
+                rig.report(5,0,0,150,0x4000,release-10,true,null);
+                rig.report(6,0,0,150,0,release,true,null);
+                rig.output.state=GlobalMouse.State.READY;
+                rig.report(7,0,0,150,0,release+10,true,null);
+                check(count(rig.output.events,"step:20")== (hold?0:1)
+                    &&count(rig.output.events,"step:-20")== (hold?1:0),"exactly one adjustment across wake");
+            }
+        }
+    }
+
+    private static void sensitivityAfterModeSwitch(boolean idle){
+        Rig rig=new Rig();
+        int[] map=ButtonBindings.defaults();
+        map[0]=ButtonBindings.SENSITIVITY_UP;
+        map[1]=ButtonBindings.OPTICAL_MODE;
+        rig.dispatcher.input().setBindings(map);
+        rig.output.state=GlobalMouse.State.READY;
+        rig.report(1,0,0,150,0,0,false,null);
+        rig.report(2,0,0,150,0,6000,idle,null);
+        rig.report(3,0,0,150,0x20000,6020,idle,null);
+        check(rig.dispatcher.input().gyroMode(),"plus selected gyro");
+        rig.dispatcher.rearmPointerOutput();
+        check(rig.dispatcher.handPaused()==idle,"mode switch starts in expected hand state");
+        if(idle)rig.dispatcher.resumeHandOutput(6020);
+        rig.report(4,0,0,150,0x24000,6040,idle,null);
+        rig.report(5,0,0,150,0x24000,6060,idle,null);
+        check(count(rig.output.events,"step:20")==1,"new press works while plus stays down");
+        rig.report(6,0,0,150,0x20000,6080,idle,null);
+        rig.report(7,0,0,150,0x2c000,6100,idle,null);
+        check(count(rig.output.events,"step:20")==1,"simultaneous mode selection blocks the step during rearm");
+    }
+
     private static void diagnosticsLimitOutput(){
         Rig monitor=new Rig();
         monitor.diagnostics.setMode(InputDiagnostics.MONITOR);
@@ -217,6 +267,9 @@ public final class MouseDispatcherTest {
         heldPressKeepsOneLongActionAcrossReady();
         stoppingServiceDoesNotRearmOnWake();
         wakeKeepsCenterRequestPending();
+        sensitivityAcrossWake();
+        sensitivityAfterModeSwitch(false);
+        sensitivityAfterModeSwitch(true);
         diagnosticsLimitOutput();
         outputOrderIsStable();
         System.out.println(assertions+" mouse dispatcher assertions passed");

@@ -18,10 +18,9 @@ final class HomeInputControls {
     private final HomeMouseSettings settings;
     private Button opticalMode, gyroMode, offMode, centerPointer;
     private Switch flip, flipY, swapButtons, fast, autoHand;
-    private SeekBar opticalGain, gyroGain, scrollGain;
+    private AimSeekBar opticalGain, gyroGain, scrollGain;
     private TextView opticalSensitivity, gyroSensitivity, scrollSensitivity;
     private int smoothIndex, axisIndex;
-    private boolean pendingSensitivity;
 
     HomeInputControls(HomeViews ui, HomeMouseSettings settings){
         this.ui = ui;
@@ -92,11 +91,11 @@ final class HomeInputControls {
         centerPointer.setEnabled(enabled);
     }
 
-    private SeekBar slider(LinearLayout column,String label,int value,int max){
+    private AimSeekBar slider(LinearLayout column,String label,int value,int max){
         return slider(column,label,value,2,max);
     }
-    private SeekBar slider(LinearLayout column,String label,int value,int min,int max){
-        SeekBar bar=new AimSeekBar(column.getContext());
+    private AimSeekBar slider(LinearLayout column,String label,int value,int min,int max){
+        AimSeekBar bar=new AimSeekBar(column.getContext());
         bar.setMin(min);bar.setMax(max);bar.setProgress(Math.max(min,Math.min(max,value)));
         bar.setContentDescription(label);
         bar.setProgressTintList(ColorStateList.valueOf(CONTROL));
@@ -114,12 +113,10 @@ final class HomeInputControls {
             private boolean tracking;
 
             @Override public void onProgressChanged(SeekBar view, int progress, boolean fromUser){
-                if (!fromUser) return;
+                if(!fromUser||bar.restoreButtonOverride())return;
                 updateSensitivityLabels();
-                if (tracking) {
-                    pendingSensitivity = true;
-                    JoyService.previewSensitivity(gain(opticalGain),gain(gyroGain),gain(scrollGain));
-                } else saveSensitivities();
+                JoyService.previewSensitivity(gain(opticalGain),gain(gyroGain),gain(scrollGain));
+                if(!tracking)savePendingSensitivity();
             }
 
             @Override public void onStartTrackingTouch(SeekBar view){
@@ -149,18 +146,13 @@ final class HomeInputControls {
         boolean optical=key==null||HomeMouseSettings.isOpticalGainKey(key);
         boolean gyro=key==null||HomeMouseSettings.isGyroGainKey(key);
         if(!optical&&!gyro)return;
-        if(optical)opticalGain.setProgress(settings.opticalPercent());
-        if(gyro)gyroGain.setProgress(settings.gyroPercent());
+        if(optical)opticalGain.syncProgress(settings.opticalPercent());
+        if(gyro)gyroGain.syncProgress(settings.gyroPercent());
         updateSensitivityLabels();
     }
 
     void savePendingSensitivity() {
-        if (pendingSensitivity) saveSensitivities();
-    }
-
-    private void saveSensitivities() {
-        settings.saveSensitivities(gain(opticalGain), gain(gyroGain), gain(scrollGain));
-        pendingSensitivity = false;
+        JoyService.saveSensitivityPreview(settings);
     }
 
     private void saveInputOptions() {

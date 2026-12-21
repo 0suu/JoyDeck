@@ -38,7 +38,7 @@ final class MouseDispatcher {
         lastOutputState=output;
         host.log("System mouse output state "+output);
         if(output==GlobalMouse.State.READY){
-            input.rearm();
+            input.rearmPointer();
             if(wakingButtons!=0){
                 input.resumeHeld(wakingButtons,wakePressAt);
                 global.report(0,0,0);
@@ -83,7 +83,7 @@ final class MouseDispatcher {
 
     void resumeHandOutput(long now){
         handIdle.reset(now);
-        rearmOutput();
+        rearmPointerOutput();
         input.recenter();
     }
 
@@ -95,10 +95,15 @@ final class MouseDispatcher {
         viewCenterAfterWake=frame.center(ButtonBindings.CENTER_VIEW);
     }
 
-    void rearmOutput(){
+    void rearmPointerOutput(){
         clearResumeState();
-        input.rearm();
+        input.rearmPointer();
         global.rearm();
+    }
+
+    void rearmOutput(){
+        input.resetSensitivityBindings();
+        rearmPointerOutput();
     }
 
     void neutralize(){
