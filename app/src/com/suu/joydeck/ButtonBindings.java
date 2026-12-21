@@ -88,6 +88,16 @@ final class ButtonBindings {
         if(Arrays.equals(options,n))return false;
         options=n;reset();return true;
     }
+    ButtonBindings sensitivityTracker(){
+        for(int action:options){
+            if(action==SENSITIVITY_UP||action==SENSITIVITY_DOWN){
+                ButtonBindings tracker=new ButtonBindings();
+                tracker.options=options; // set() replaces the whole sanitized profile.
+                return tracker;
+            }
+        }
+        return null;
+    }
     void reset(){prior=0;longFired=0;suppressedShort=0;armed=false;stick.reset();}
     // A wake must not replay a short click. A physical hold that continues
     // through the mouse handshake can still deliberately activate its action.

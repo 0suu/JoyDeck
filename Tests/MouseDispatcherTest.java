@@ -210,6 +210,27 @@ public final class MouseDispatcherTest {
         check(count(rig.output.events,"step:20")==1,"simultaneous mode selection blocks the step during rearm");
     }
 
+    private static void sensitivityGuards(){
+        int[] map=ButtonBindings.defaults();
+        map[0]=ButtonBindings.SENSITIVITY_UP;
+        for(int diagnostic:new int[]{InputDiagnostics.MONITOR,InputDiagnostics.MOUSE_TEST}){
+            Rig rig=new Rig();
+            rig.dispatcher.input().setBindings(map);
+            rig.diagnostics.setMode(diagnostic);
+            rig.output.state=GlobalMouse.State.READY;
+            rig.report(1,0,0,150,0,0,false,null);
+            rig.report(2,0,0,150,0x4000,20,false,null);
+            check(!rig.output.events.contains("step:20"),"diagnostics suppress sensitivity");
+        }
+        Rig rig=new Rig();
+        rig.dispatcher.input().setBindings(map);
+        rig.output.state=GlobalMouse.State.READY;
+        rig.report(1,0,0,150,0,0,false,null);
+        JoyInput.Frame frame=rig.report(2,0,0,150,0x24000,20,false,null);
+        check(frame.requestedMode==JoyInput.GYRO&&frame.sensitivityStep()==0,
+            "mode change wins over a simultaneous sensitivity press");
+    }
+
     private static void diagnosticsLimitOutput(){
         Rig monitor=new Rig();
         monitor.diagnostics.setMode(InputDiagnostics.MONITOR);
@@ -270,6 +291,7 @@ public final class MouseDispatcherTest {
         sensitivityAcrossWake();
         sensitivityAfterModeSwitch(false);
         sensitivityAfterModeSwitch(true);
+        sensitivityGuards();
         diagnosticsLimitOutput();
         outputOrderIsStable();
         System.out.println(assertions+" mouse dispatcher assertions passed");

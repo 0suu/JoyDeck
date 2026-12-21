@@ -7,7 +7,7 @@ final class JoyInput {
     private final AirMouse gyro=new AirMouse();
     private final ButtonBindings bindings=new ButtonBindings();
     // Local adjustments must survive pointer transport rearming, including deferred short presses.
-    private final ButtonBindings sensitivityBindings=new ButtonBindings();
+    private ButtonBindings sensitivityBindings;
     private static final int SENSITIVITY_MASK=(1<<ButtonBindings.SENSITIVITY_UP)|(1<<ButtonBindings.SENSITIVITY_DOWN);
     private final WheelRepeat wheel=new WheelRepeat();
     private int mode;
@@ -32,7 +32,7 @@ final class JoyInput {
     int gyroAxes(){return gyro.axes();}
     boolean setBindings(int[] map){
         if(!bindings.set(map))return false;
-        sensitivityBindings.set(map);
+        sensitivityBindings=bindings.sensitivityTracker();
         return true;
     }
     void tuneScroll(int percent){wheel.tune(percent);}
@@ -43,18 +43,21 @@ final class JoyInput {
 
     Frame map(JoyPacket packet,long now,boolean systemActions,boolean gyroVibrating){
         int actions=bindings.apply(packet.bindButtons,packet.stickX,packet.stickY,now);
-        int local=sensitivityBindings.apply(packet.bindButtons,packet.stickX,packet.stickY,now);
+        int step=0;
+        if(sensitivityBindings!=null){
+            int local=sensitivityBindings.apply(packet.bindButtons,packet.stickX,packet.stickY,now);
+            actions&=~SENSITIVITY_MASK;
+            // Respect mode shortcuts even while pointer clicks are disarmed.
+            int localMode=ButtonBindings.requestedMode(local,mode);
+            if(systemActions&&(localMode<0||localMode==mode)){
+                actions|=local&SENSITIVITY_MASK;
+                step=sensitivityBindings.sensitivityStep();
+            }
+        }
         int requestedMode=systemActions?ButtonBindings.requestedMode(actions,mode):-1;
         if(requestedMode>=0&&requestedMode!=mode)
             return new Frame(requestedMode,0,0,0,0,false,false,false,false,false);
 
-        // Even while pointer shortcuts are disarmed, a simultaneous mode selection
-        // must not change sensitivity in the previous mode.
-        int localMode=ButtonBindings.requestedMode(local,mode);
-        boolean allowStep=systemActions&&(localMode<0||localMode==mode);
-        actions&=~SENSITIVITY_MASK;
-        if(allowStep)actions|=local&SENSITIVITY_MASK;
-        int step=allowStep?sensitivityBindings.sensitivityStep():0;
         boolean deliberate=packet.bindButtons!=0||actions!=0||bindings.active();
         if(mode==OFF)return new Frame(-1,actions,step,0,0,systemActions,deliberate,false,false,true);
         if(mode==OPTICAL)return new Frame(-1,actions,step,surface.dx,surface.dy,systemActions,deliberate,false,false,true);
@@ -81,7 +84,7 @@ final class JoyInput {
     void recenter(){gyro.recenter();wheel.reset();}
     void resetScroll(){wheel.reset();}
     void rearmPointer(){bindings.reset();wheel.reset();}
-    void resetSensitivityBindings(){sensitivityBindings.reset();}
+    void resetSensitivityBindings(){if(sensitivityBindings!=null)sensitivityBindings.reset();}
     void rearm(){rearmPointer();resetSensitivityBindings();}
     void resumeHeld(int physical,long since){bindings.resumeHeld(physical,since);}
     void neutralize(){surface.reset();gyro.recenter();rearm();}

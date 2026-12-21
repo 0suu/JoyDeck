@@ -32,12 +32,14 @@ final class HomeMouseSettings {
 
     static boolean isOpticalGainKey(String key){return OPTICAL_GAIN.equals(key);}
     static boolean isGyroGainKey(String key){return GYRO_GAIN.equals(key);}
+    static boolean isSensitivityKey(String key){
+        return isOpticalGainKey(key)||isGyroGainKey(key)||SCROLL_GAIN.equals(key);
+    }
     static boolean isModeKey(String key) { return MODE.equals(key); }
     static boolean affectsInput(String key) {
-        if(key==null)return true; // SharedPreferences.clear() invalidates all settings.
+        if(key==null||isSensitivityKey(key))return true;
         switch(key){
             case MODE: case AXIS: case SMOOTH:
-            case OPTICAL_GAIN: case GYRO_GAIN: case SCROLL_GAIN:
             case FLIP_X: case FLIP_Y: case SWAP: case FAST: case AUTO_HAND:
                 return true;
             default:

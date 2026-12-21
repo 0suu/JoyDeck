@@ -414,6 +414,20 @@ public final class TransportTest {
         movingReport(input,44,0x2000);
         eq(movingReport(input,45,0x1000).sensitivityStep(),40,"release and press count independently");
         eq(movingReport(input,46,0x1000).sensitivityStep(),0,"no repeat after combined steps");
+        movingReport(input,47,0);
+        movingReport(input,48,0x2000);
+        input.neutralize();
+        eq(movingReport(input,49,0).sensitivityStep(),0,"an input gap drops pending short presses");
+        movingReport(input,50,0x2000);
+        input.setBindings(ButtonBindings.defaults());
+        eq(movingReport(input,51,0).sensitivityStep(),0,"remapping drops pending short presses");
+        eq(movingReport(input,52,0x1000).sensitivityStep(),0,"removing all sensitivity bindings disables adjustment");
+        map[3]=ButtonBindings.NONE;
+        map[4]=ButtonBindings.NONE;
+        input.setBindings(map);
+        movingReport(input,53,0);
+        movingReport(input,54,0x2000);
+        eq(movingReport(input,80,0x2000).sensitivityStep(),-20,"a hold-only binding enables sensitivity again");
     }
     static void offMode(){
         JoyInput input=new JoyInput();

@@ -167,6 +167,10 @@ public final class HomeMouseSettingsTest {
         for(String key:values.keySet()){
             if(!key.equals("gain"))check(HomeMouseSettings.affectsInput(key),"reload input after changing "+key);
         }
+        check(HomeMouseSettings.isSensitivityKey("gainOptical")&&HomeMouseSettings.isSensitivityKey("gainGyro")
+            &&HomeMouseSettings.isSensitivityKey("gainScroll"),"only sensitivity changes use immediate tuning");
+        check(!HomeMouseSettings.isSensitivityKey(null)&&!HomeMouseSettings.isSensitivityKey("mode")
+            &&!HomeMouseSettings.isSensitivityKey("binding0"),"clear, mode and bindings require full reload");
         check(HomeMouseSettings.affectsInput(null),"clearing preferences reloads the input defaults");
         check(!HomeMouseSettings.affectsInput(HomeMouseSettings.LANGUAGE)
             &&!HomeMouseSettings.affectsInput(HomeMouseSettings.NEARBY_SETTINGS)

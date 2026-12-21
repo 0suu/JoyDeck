@@ -71,6 +71,10 @@ public final class JoyService extends Service {
     private final Handler settingsChanges=new Handler(Looper.getMainLooper());
     private final Runnable reloadSettings=this::applySettings;
     private final SharedPreferences.OnSharedPreferenceChangeListener settingsListener=(prefs,key)->{
+        if(HomeMouseSettings.isSensitivityKey(key)){
+            applySensitivity();
+            return;
+        }
         if(!HomeMouseSettings.affectsInput(key))return;
         settingsChanges.removeCallbacks(reloadSettings);
         // A queued input report must see the UI mode when resolving simultaneous shortcuts.
@@ -243,10 +247,7 @@ public final class JoyService extends Service {
     static void previewSensitivity(int opticalPercent,int gyroPercent,int scrollPercent){
         sensitivityPreview.update(opticalPercent,gyroPercent,scrollPercent);
         JoyService service=running;
-        if(service==null||service.stopRequested)return;
-        int mode=service.mouse.input().mode();
-        service.global.tune(mode,HomeMouseSettings.modeGain(mode,opticalPercent,gyroPercent),!service.settings.invertX());
-        service.mouse.input().tuneScroll(scrollPercent);
+        if(service!=null)service.applySensitivity();
     }
     public static boolean handMousePaused(){
         JoyService service=running;
@@ -305,9 +306,8 @@ public final class JoyService extends Service {
             if(streaming)feedback.playMode(setup.connection(),mode);
         }
         if(input.gyroMode()&&setup.streaming()&&(modeChanged||axesChanged))restoreGyroCalibration(setup.connection());
-        input.tuneScroll(sensitivityPreview.scrollPercent(settings));
         global.options(settings.invertY(),settings.swapButtons(),settings.smoothing());
-        global.tune(mode,sensitivityPreview.gainFor(settings,mode),!settings.invertX());
+        applySensitivity();
 
         boolean newFast=settings.fastBle();
         if(fast!=newFast){
@@ -321,15 +321,20 @@ public final class JoyService extends Service {
             else if(!mouse.handPaused())mouse.resetHandActivity(SystemClock.elapsedRealtime());
         }
     }
+    private void applySensitivity(){
+        if(stopRequested)return;
+        JoyInput input=mouse.input();
+        int mode=input.mode();
+        input.tuneScroll(sensitivityPreview.scrollPercent(settings));
+        global.tune(mode,sensitivityPreview.gainFor(settings,mode),!settings.invertX());
+    }
+
     private void adjustSensitivity(int step){
         int mode=settings.mode();
         if(mode==JoyInput.OFF)return;
         if(step!=0){
             sensitivityPreview.save(settings);
-            if(settings.adjustSensitivity(mode,step)!=0){
-                global.tune(mode,settings.gainFor(mode),!settings.invertX());
-                pendingMode=mode;
-            }
+            if(settings.adjustSensitivity(mode,step)!=0)pendingMode=mode;
         }
         // A further press at the limit still postpones the previous change's confirmation.
         if(pendingMode!=JoyInput.OFF){
